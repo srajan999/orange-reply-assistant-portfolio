@@ -1,0 +1,9 @@
+flowchart LR
+    Agent([Support agent]) --> Assistant[Orange Reply Assistant v5.11.0]
+    Assistant --> ChatTool[Agent chat tool]
+    Assistant --> RefData[(Approved prices and packages)]
+    Assistant --> AI[External language models]
+    Assistant --> Telemetry[Usage telemetry]
+    Telemetry --> Dashboard[Management dashboard]
+    Manager([Operations management]) --> Dashboard
+    Owner([Process owner]) -. approves rules and data .-> RefData

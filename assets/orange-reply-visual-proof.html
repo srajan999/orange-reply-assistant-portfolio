@@ -86,8 +86,8 @@ footer { color: var(--muted); font-size: 12px; text-align: center; padding-top: 
 
 <section class="card">
   <div class="label">1. Rule tests</div>
-  <h2>10 of 10 scenario tests pass</h2>
-  <p class="claim">Tests run against the quotation rules on synthetic data (npm test in the portfolio repo).</p>
+  <h2>Quotation rules: 10 of 10 tests pass</h2>
+  <p class="claim">Tests T1 to T10 run against the quotation rules on synthetic data (cd existing-demo && npm test). Five more tests, T11 to T15, cover the AI reply guard: the full suite is 15 of 15.</p>
   <div class="big">
     <div class="stat"><div class="n">10</div><div class="t">tests run</div></div>
     <div class="stat"><div class="n">10</div><div class="t">passed</div></div>
@@ -105,7 +105,7 @@ footer { color: var(--muted); font-size: 12px; text-align: center; padding-top: 
     <div class="test"><span class="dot"></span><span>Unknown price reported, never guessed</span><code>T9</code></div>
     <div class="test"><span class="dot"></span><span>End to end: panel quoted, packages compared</span><code>T10</code></div>
   </div>
-  <div class="src">Source: tests/run-tests.js, output saved in assets/test-output.txt</div>
+  <div class="src">Source: existing-demo/tests/run-tests.js, output saved in assets/test-output.txt</div>
 </section>
 
 <section class="card">
@@ -117,7 +117,7 @@ footer { color: var(--muted); font-size: 12px; text-align: center; padding-top: 
   <div class="row"><span class="name">Package option</span><span class="val">Rs 1,700</span>
     <div class="bar-track"><div class="bar" style="width:87.2%" title="Package option: Rs 1,700 (saves Rs 250)"></div></div></div>
   <p class="note">Saving: Rs 250 (13%) on this basket. Only one basket is tested, so this is not an average.</p>
-  <div class="src">Source: src/demo.js and T6 in tests/run-tests.js (synthetic prices)</div>
+  <div class="src">Source: existing-demo/src/demo.js and T6 in existing-demo/tests/run-tests.js (synthetic prices)</div>
 </section>
 
 <section class="card">
@@ -129,7 +129,7 @@ footer { color: var(--muted); font-size: 12px; text-align: center; padding-top: 
   <div class="row"><span class="name">Rolled up into the panel</span><span class="val">Rs 800</span>
     <div class="bar-track"><div class="bar warn" style="width:100%" title="Kidney Function Panel Rs 800"></div></div></div>
   <p class="note">A rise of Rs 600 on this basket. Ask for a decision before this rule goes live on small baskets.</p>
-  <div class="src">Source: T1 and the demo in docs/business-rules.md (synthetic prices)</div>
+  <div class="src">Source: T1 and the demo, see 02-business-analysis/business-rules.md (synthetic prices)</div>
 </section>
 
 <section class="card">
@@ -154,7 +154,7 @@ footer { color: var(--muted); font-size: 12px; text-align: center; padding-top: 
   <div class="row"><span class="name">After the change (about 100 chats)</span><span class="val">~10 min</span>
     <div class="bar-track"><div class="bar" style="width:50%" title="Observed: about 10 minutes across about 100 chats"></div></div></div>
   <p class="note">An observed change, not a controlled comparison. The two periods are not matched for chat mix or agents.</p>
-  <div class="src">Source: your own figures, recorded in the write-up and impact notes</div>
+  <div class="src">Source: the author's own figures; see 08-business-outcomes/limitations.md</div>
 </section>
 
 <section class="card">
@@ -170,7 +170,7 @@ footer { color: var(--muted); font-size: 12px; text-align: center; padding-top: 
     <span class="step">Agent shares quote</span><span class="arr">→</span>
     <span class="step">Booking confirmed</span>
   </div>
-  <div class="src">Source: docs/process-flow.md</div>
+  <div class="src">Source: 03-process-analysis/process-improvement.md</div>
 </section>
 
 <footer>Synthetic data for the rule tests. Counts and timings are from the author's own records.</footer>

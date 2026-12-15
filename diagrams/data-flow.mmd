@@ -1,0 +1,16 @@
+flowchart LR
+    Msg[Customer message] --> Rules{Rules engine can answer?}
+    Rules -- yes --> Facts[Facts: tests, prices, package option, booking step]
+    Rules -- no --> Mask[Mask phone and email]
+    Mask --> LLM[Language model drafts wording]
+    Facts --> LLM
+    Prices[(Approved prices)] --> Rules
+    Prices --> LLM
+    LLM --> Guard{Price guard: every amount from the rules?}
+    Guard -- no --> Reject[Draft rejected]
+    Guard -- yes --> Draft[Draft shown to agent]
+    Facts --> Draft
+    Draft --> Agent([Agent edits and sends])
+    Agent --> Event[Usage event recorded]
+    Event --> Store[(Telemetry store)]
+    Store --> Dash[Aggregated dashboard]

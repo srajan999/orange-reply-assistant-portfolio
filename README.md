@@ -1,91 +1,131 @@
-# Orange Reply Assistant: Booking Workflow & Quotation Automation
+# Orange Reply Assistant
 
-**Business analysis case study.** I identified repetitive steps in a customer-booking chat workflow, translated them into explicit business rules, validated the underlying package data, and tested the rules against expected outcomes.
+**An AI-assisted customer operations and workflow analytics platform, documented as a complete Business Analysis case study.**
 
-> **Public version.** This repository contains the analysis, requirements, business rules, test cases and a runnable demonstration of the quotation rules, using **synthetic data only**. The production tool used at work is not included, because it depends on internal pricing, workflow wording and system details that are not public.
+Independent business analysis, process improvement and digital transformation case study · Product baseline **v5.11.0 (final)** · Documentation-led portfolio · Production implementation is private.
 
 ---
 
 ## 1. Executive summary
 
-Customer-support agents handle several booking chats at once. Each chat needs the customer's location, requested tests, a correct price and a decision on whether a package is cheaper than individual tests. Doing this by hand is slow and error-prone.
+Customer-support agents lose time to scattered information, repeated drafting and manual quotations, and management cannot see which internal tools are used. I identified these problems from frontline exposure, built an assistant to address them, and documented the whole engagement: problem, stakeholders, requirements, process redesign, architecture, analytics, validation, risks and benefits measurement.
 
-I built a Chrome extension for the agent's chat tool that tracks the facts of each conversation, follows the booking steps, and prepares quotations from current prices. While building it I checked the package data against an assumption in the pricing logic. That check found that 11 of 38 packages did not contain a CBC-type test (CBC, CBC with ESR, or Complete Haemogram/CBP), so the rule was corrected.
+This repository shows the **analysis**, not just the software. Start with the [executive summary](01-project-discovery/executive-summary.md) or the [interview walkthrough](09-portfolio-showcase/interview-walkthrough.md).
 
-After the change, booking chats averaged about 10 minutes, against an informal earlier estimate of about 20 minutes. This is an observed improvement across roughly 100 chats handled by several agents, not a controlled study (see [impact and limitations](docs/impact-and-limitations.md)).
+## 2. Business problem
 
-## 2. Business context
+Agents must understand each request, find the right information, confirm the business rule, prepare an accurate reply, and often build a quotation or recommend a package, across several chats at once. The larger opportunity was not typing faster. It was to **reduce fragmented information handling, improve consistency, support decisions and give management visibility.** → [problem statement](01-project-discovery/problem-statement.md)
 
-- **Who:** chat agents in a diagnostic-lab customer-support team.
-- **Problem:** booking chats needed the customer's city, the requested tests, the right price, and a package-or-individual decision, all tracked across several parallel chats.
-- **Why it matters:** wrong or outdated quotes lead to complaints and rework; slow handling limits how many customers an agent can serve.
+## 3. Proposed solution
 
-## 3. Objectives and scope
+An assistant inside the agent's chat workflow that prepares reviewable replies, builds quotations from approved prices, guides package comparison, accepts voice dictation, provides an offline library of approved wording, and records usage telemetry for a management dashboard. The agent always reviews and sends. → [solution overview](04-solution-design/solution-overview.md)
 
-**In scope:** process mapping, requirements and business rules, data validation of package coverage, quotation rules (test hierarchy, coverage, package comparison, missing prices), and scenario testing.
+## 4. Business capabilities
 
-**Out of scope:** the production extension, live pricing services, customer data, internal price lists and the employer's system setup.
+| # | Capability | Business purpose |
+|---|---|---|
+| 1 | Agent interaction layer | One place to work from during a chat |
+| 2 | AI-assisted response preparation | Less repetitive drafting, with human review |
+| 3 | Structured quotation assistance | Consistent totals; no invented prices |
+| 4 | Package guidance | Make package options easy to compare |
+| 5 | Voice interaction | Less manual typing where suitable |
+| 6 | Offline articulation library | Approved wording without a live AI request |
+| 7 | Usage telemetry | Defined events, defined meaning |
+| 8 | Analytics and reporting | Adoption and feature use for management |
 
-## 4. Data and assumptions
+## 5. AS-IS versus TO-BE
 
-- All prices, test names and package contents in this repository are **invented for illustration** (`data/`).
-- The 11-of-38 finding comes from the internal package list. Only the count is shared here.
-- The package threshold in the demo (Rs 1,000) is illustrative, not a business setting.
+| | AS-IS | TO-BE |
+|---|---|---|
+| Information | Searched by hand across references | Consolidated and approved sources, offline library |
+| Reply | Constructed manually | Prepared with assistance, edited and sent by the agent |
+| Quotation | Calculated by hand | Rule-based from configured prices; missing price reported, never guessed |
+| Package decision | Compared by hand, inconsistently | Cheaper option shown only if it is genuinely cheaper |
+| Visibility | None for tool adoption | Telemetry and aggregated dashboard |
 
-## 5. Methodology
+→ [AS-IS](03-process-analysis/as-is-process.md) · [TO-BE](03-process-analysis/to-be-process.md) · [gap analysis](03-process-analysis/gap-analysis.md)
 
-1. **Process analysis.** Mapped the booking conversation as stages: enquiry, serviceability, test selection, quotation, booking. See [process flow](docs/process-flow.md).
-2. **Requirements.** Turned the agents' pain points into functional requirements and business rules with acceptance criteria. See [requirements](docs/requirements.md) and [business rules](docs/business-rules.md).
-3. **Data validation.** Compared the package list with the assumption that every package contains CBC. The check found 11 of 38 packages without a CBC-type test, and the coverage rule was made explicit and tested.
-4. **Testing.** Wrote scenario tests for quotation totals, roll-up of test parts, package comparison, coverage and missing prices. Results are in [test cases](docs/test-cases.md).
+## 6. Architecture overview
 
-## 5a. AI reply layer
+```mermaid
+flowchart LR
+    A[Support agent] --> B[Assistant in chat workflow]
+    B --> C[Rules engine: quotation and packages]
+    B --> D[AI drafting layer]
+    B --> E[Offline articulation library]
+    B --> F[Usage telemetry]
+    C --> G[(Approved prices and packages)]
+    D -. rules decide facts .-> C
+    F --> H[Analytics and dashboard]
+    H --> I[Operations management]
+```
 
-The rules decide the facts (tests, prices, package option, booking step). A language model writes the wording from those facts and the live price list, and a guard rejects any price the rules did not produce. The production bot calls a Groq-hosted model for replies the rules don't cover, and a Claude model for suggestions and rewrites. The design, its guardrails and what is and is not built are in [docs/ai-layer.md](docs/ai-layer.md).
+→ [high-level architecture](04-solution-design/high-level-architecture.md) · [data flow](04-solution-design/data-flow.md)
 
-## 6. Key findings
+## 7. Analytics and dashboard highlights
 
-1. **Assumptions need checking against data.** A rule that sounded right ("every package has CBC") was false for 11 of 38 packages. Checking the data changed the logic.
-2. **Rules must handle missing data.** An unknown price is reported as unavailable, never replaced with an old or guessed one.
-3. **Bundling is not always cheaper.** A rule that replaces parts with a bigger test can raise the price for small baskets. This trade-off needs a business decision, and the demo shows it (see [business rules](docs/business-rules.md)).
+Defined KPIs, a 60-minute activity rule, a data dictionary and an event taxonomy, all tested against a **synthetic** dataset: 10 agents, 30 events, expected results worked out in advance (5 active, 4 inactive, 1 with no telemetry). Activity status is a telemetry indicator, not proof that someone is working. → [KPI framework](05-data-and-analytics/KPI-framework.md) · [metric definitions](05-data-and-analytics/metric-definitions.md) · [dashboard requirements](05-data-and-analytics/dashboard-requirements.md)
 
-## 7. Recommendations
+## 8. Requirements and documentation index
 
-1. Make the package-threshold and roll-up rules explicit business settings, owned and reviewed by the business.
-2. Measure handling time and quotation accuracy with a planned before-and-after design, using the same agent group and chat mix.
-3. Keep a documented list of the rules that rely on the data, and re-check it whenever the package list changes.
-
-## 8. Artifacts
-
-| Artifact | What it shows |
+| Folder | Contents |
 |---|---|
-| [docs/process-flow.md](docs/process-flow.md) | Booking workflow and where manual work occurred |
-| [docs/requirements.md](docs/requirements.md) | Business and functional requirements, acceptance criteria |
-| [docs/business-rules.md](docs/business-rules.md) | Rules, their rationale and the trade-offs |
-| [docs/test-cases.md](docs/test-cases.md) | Expected vs actual results from the runnable tests |
-| [docs/ai-layer.md](docs/ai-layer.md) | Model-drafted replies, price guard, redaction and their limits |
-| [docs/impact-and-limitations.md](docs/impact-and-limitations.md) | How the time saving was observed and what is not proven |
-| `src/quote.js` | The quotation rules, on synthetic data |
-| `src/ai-reply.js` | Reply guard, prompt builder, redaction, key handling (no network calls) |
-| `data/` | Synthetic prices and packages |
+| [01-project-discovery](01-project-discovery/) | Executive summary, charter, context, problem, scope, assumptions, stakeholders |
+| [02-business-analysis](02-business-analysis/) | BRD, FRS, NFRs, business rules, user stories, acceptance criteria, use cases, RTM, glossary |
+| [03-process-analysis](03-process-analysis/) | AS-IS, TO-BE, gap analysis, root cause, process improvement |
+| [04-solution-design](04-solution-design/) | Overview, capabilities, architecture, data flow, integrations, features, v5.11.0 baseline, AI layer |
+| [05-data-and-analytics](05-data-and-analytics/) | Strategy, KPIs, dashboard, metrics, events, data dictionary, data quality, synthetic data |
+| [06-testing-and-validation](06-testing-and-validation/) | Strategy, UAT plan and cases, requirements validation, defects, evidence register, test results |
+| [07-project-governance](07-project-governance/) | RAID, risks, prioritisation, change control, communication, decisions, lessons |
+| [08-business-outcomes](08-business-outcomes/) | Benefits, measurement method, limitations, future opportunities |
+| [09-portfolio-showcase](09-portfolio-showcase/) | Highlights, BA skills, case study, interview walkthrough, presentation outline |
+| [existing-demo](existing-demo/) | Runnable public demo of the quotation rules (synthetic data) |
 
-## 9. Reproduce
+## 9. Testing and validation approach
+
+- **Executed:** 15 automated scenario tests on synthetic data (quotation rules and the AI reply guard): 15 passed, 0 failed. → [results](06-testing-and-validation/automated-test-results.md)
+- **Planned, not executed:** 12 UAT scenarios with expected results. → [UAT plan](06-testing-and-validation/UAT-plan.md) · [UAT cases](06-testing-and-validation/UAT-test-cases.md)
+- Every requirement traces to a story and a validation scenario. → [RTM](02-business-analysis/requirements-traceability-matrix.md)
+
+## 10. Business outcomes and the limits of the evidence
+
+| Claim | Evidence level |
+|---|---|
+| 11 of 38 packages had no CBC-type test, so an assumption in the pricing logic was wrong | Internal data check; only the count is shared |
+| Booking chats averaged about 10 minutes after the change vs an informal estimate of about 20 minutes before (about 100 chats, several agents) | Author's own records; **not a controlled study**; the baseline was an estimate |
+| Quotation rules behave as specified | Reproducible on synthetic data |
+| Reduced search effort, better consistency, fewer errors, voice and analytics benefits | **Hypotheses**, each with a measurement approach |
+
+No ROI or savings figure is claimed. → [benefits](08-business-outcomes/benefits-realisation.md) · [limitations](08-business-outcomes/limitations.md) · [evidence register](06-testing-and-validation/evidence-register.md)
+
+## 11. Constraints and privacy statement
+
+The production implementation is private. This repository holds documentation, synthetic data and an approved public demo only: no production code, credentials, endpoints, customer information, internal pricing or operating manuals, and no claim of formal stakeholder approval. → [portfolio safety](PORTFOLIO-SAFETY.md) · [assumptions and constraints](01-project-discovery/assumptions-and-constraints.md)
+
+## 12. Business analysis skills demonstrated
+
+Problem analysis · stakeholder management · requirements (BRD, FRS, NFR) · traceability · process modelling and gap analysis · user stories and acceptance criteria · data and KPI definition · dashboard requirements · SQL · UAT design · RAID and change control · benefits realisation. → [competency map with artefacts](09-portfolio-showcase/BA-skills-demonstrated.md)
+
+## 13. Version and baseline
+
+**Orange Reply Assistant v5.11.0 is the final, frozen product baseline.** This rebuild changes documentation only. See [baseline](04-solution-design/version-5.11.0-baseline.md) and the [changelog](CHANGELOG.md).
+
+## 14. Status labels used in this repository
+
+| Label | Meaning |
+|---|---|
+| **Demonstrated** | Covered by the synthetic demo and automated tests here |
+| **Baseline claim** | Described by the author as part of v5.11.0; not evidenced in this public repo; to be validated |
+| **Proposed** | A requirement or target to be validated before it is called implemented |
+
+## 15. Run the public demo
 
 Requires Node.js 18 or later. No dependencies.
 
 ```bash
-npm test          # runs the 15 scenario tests
-npm run demo      # quotes a sample basket from data/
-node src/demo.js "Sodium" "Potassium" "Vitamin D"   # your own basket
+cd existing-demo
+npm test      # 15 scenario tests
+npm run demo  # quotes a sample basket from synthetic data
 ```
 
-## 10. Limitations and next steps
-
-- The demo does not call any live pricing service or model, and it has not been run against a live chat tool.
-- The model's reply quality on real chats has not been measured.
-- The time-saving figure is an observed comparison, not a controlled experiment.
-- Next: add more test cases for edge cases, a structured error log, and a usability review with agents.
-
----
-
-**Author:** Srajan Choudhary, aspiring Business Analyst and Business Systems Analyst.
+The demo illustrates the quotation rules only. It is **not** the production system. → [existing-demo/README.md](existing-demo/README.md)
