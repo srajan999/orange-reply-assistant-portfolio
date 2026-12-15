@@ -1,6 +1,8 @@
-# Test cases
+# Automated test results
 
-These tests run against the synthetic rules in `src/quote.js` and the reply guard in `src/ai-reply.js`. The results below are the output of `npm test` when this file was written. Re-run with `npm test` to confirm.
+These automated tests are **not** the UAT. They check the quotation rules and the AI reply guard on synthetic data. The UAT scenarios are in the [UAT test cases](UAT-test-cases.md) and are planned, not executed.
+
+The tests run against the synthetic rules in `existing-demo/src/quote.js` and the reply guard in `existing-demo/src/ai-reply.js`. The results below are the output of `npm test` run from `existing-demo/` on 2026-12-16 after the repository restructure. Re-run with `cd existing-demo && npm test` to confirm. The Excel workbook in `existing-demo/analysis/` records the rule tests T1 to T10; T11 to T15 cover the AI layer.
 
 | ID | Scenario | Expected | Actual | Status |
 |---|---|---|---|---|
@@ -22,7 +24,7 @@ These tests run against the synthetic rules in `src/quote.js` and the reply guar
 
 **Result:** 15 passed, 0 failed.
 
-## Demonstration output (`npm run demo`)
+## Demonstration output (`node src/demo.js "Sodium" "Potassium" "Vitamin D" "Thyroid Profile"`)
 ```
 Basket: Sodium, Potassium, Vitamin D, Thyroid Profile  (illustrative threshold 1000)
   test    Vitamin D                   Rs 900
@@ -30,6 +32,18 @@ Basket: Sodium, Potassium, Vitamin D, Thyroid Profile  (illustrative threshold 1
   test    Kidney Function Panel       Rs 800
   Total: Rs 2500  (individual tests)
 ```
+
+## Traceability
+
+| Tests | Requirements | Rules |
+|---|---|---|
+| T1 to T4, T10 | FR-007, FR-008, FR-009, FR-027, NFR-008 | R1, R2, R6 |
+| T5 | FR-028 | R3 |
+| T6 to T8 | FR-011 | R4, R5 |
+| T9 | FR-009 | R6 |
+| T11, T12, T14 | FR-005, BR-010 | R7 |
+| T13 | NFR-004 | none |
+| T15 | FR-030, NFR-005 | none |
 
 ## Not tested here
 - Live pricing service, chat-page behaviour, and model output. These need an end-to-end run in the real tool, which is outside this public repository.
