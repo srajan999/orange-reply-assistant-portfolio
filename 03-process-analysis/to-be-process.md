@@ -17,6 +17,8 @@ flowchart TD
     I --> J[10 Provide aggregated adoption and utilisation information to management]
 ```
 
+![TO-BE workflow](../assets/diagrams/to-be-workflow.png)
+
 Source diagram: [to-be-workflow.mmd](../diagrams/to-be-workflow.mmd).
 
 ## 2. What changes at each step

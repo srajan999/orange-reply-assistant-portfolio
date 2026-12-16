@@ -75,6 +75,12 @@ Status is calculated against the time the dashboard is opened or refreshed. A re
 
 A copy of this wireframe is kept in [assets/dashboard-mockups](../assets/dashboard-mockups/README.md).
 
+### Built example (synthetic data)
+
+![Synthetic analytics dashboard](../assets/dashboard-mockups/dashboard-light.png)
+
+[Interactive HTML](../assets/dashboard-mockups/orange-reply-analytics-dashboard.html). It implements the requirements above against the synthetic dataset only. Its reference-time slider shows AG-003 moving from Active (59 and 60 minutes) to Inactive (61 minutes).
+
 ## 7. Known limitations
 
 Activity status depends on events arriving. Network failures, closed browsers, missed events and device interruptions affect it. It is not proof that an agent is working or idle ([metric definitions](metric-definitions.md#important-analytical-limitation)).

@@ -24,6 +24,8 @@ Documentation-led rebuild around the Portfolio Rebuild Master Blueprint.
 - Benefits realisation, measurement methodology, limitations, future opportunities.
 - Portfolio showcase documents and Mermaid diagrams.
 - `PORTFOLIO-SAFETY.md` and `PROJECT-OVERVIEW.md`.
+- Interactive synthetic-data dashboard (`assets/dashboard-mockups/`) with light, dark and mobile screenshots. Uses the synthetic dataset only; not a production screenshot.
+- Rendered PNG and SVG exports of the five Mermaid diagrams in `assets/diagrams/`, embedded in the process, solution and traceability documents.
 
 ### Moved
 - `src/`, `tests/`, `data/`, `sql/`, `analysis/` and `package.json` moved into `existing-demo/`. The 15 scenario tests still pass.

@@ -16,6 +16,8 @@ flowchart TD
     H --> I[9 Send to the customer]
 ```
 
+![AS-IS workflow](../assets/diagrams/as-is-workflow.png)
+
 Source diagram: [as-is-workflow.mmd](../diagrams/as-is-workflow.mmd).
 
 ## 2. Friction points
