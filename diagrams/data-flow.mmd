@@ -1,4 +1,4 @@
-flowchart LR
+flowchart TB
     Msg[Customer message] --> Rules{Rules engine can answer?}
     Rules -- yes --> Facts[Facts: tests, prices, package option, booking step]
     Rules -- no --> Mask[Mask phone and email]

@@ -18,7 +18,9 @@ flowchart LR
     Draft --> Agent([Agent edits and sends])
 ```
 
-Source: [data-flow.mmd](../diagrams/data-flow.mmd).
+![Data flow from customer message to aggregated dashboard](../assets/diagrams/data-flow.png)
+
+Source: [data-flow.mmd](../diagrams/data-flow.mmd). Image: [PNG](../assets/diagrams/data-flow.png), [SVG](../assets/diagrams/data-flow.svg).
 
 | Data item | Origin | Destination | Controls |
 |---|---|---|---|

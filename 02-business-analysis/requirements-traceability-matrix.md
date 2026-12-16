@@ -33,4 +33,6 @@ The coverage check is repeated in [requirements validation](../06-testing-and-va
 
 ## Diagram
 
-See [requirements-traceability.mmd](../diagrams/requirements-traceability.mmd).
+![Traceability chain from objectives to evidence](../assets/diagrams/requirements-traceability.png)
+
+Source: [requirements-traceability.mmd](../diagrams/requirements-traceability.mmd).

@@ -1,0 +1,537 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Orange Reply Assistant adoption and activity dashboard (synthetic data)</title>
+<style>
+  :root {
+    color-scheme: light;
+    --page: #f9f9f9; --surface: #ffffff; --ink: #191919; --ink-2: #666666;
+    --grid: #e7e7e7; --axis: #c2c2c2; --ring: rgba(11,11,11,.10);
+    --window: rgba(106,171,241,.26); --window-edge: #84b9f3;
+    --st-active: #191919; --st-inactive: #9c9c9c; --st-none: #e1e1e1;
+    --f-ai: #257de0; --f-lib: #f47230; --f-voice: #00b894; --f-quote: #f2a600; --f-pkg: #ee7fac;
+    --accent: #1757ac;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:where(:not([data-theme="light"])) {
+      color-scheme: dark;
+      --page: #0b0b0b; --surface: #191919; --ink: #efefef; --ink-2: #9c9c9c;
+      --grid: #303030; --axis: #474747; --ring: rgba(255,255,255,.10);
+      --window: rgba(51,140,237,.20); --window-edge: #1b64be;
+      --st-active: #efefef; --st-inactive: #7a7a7a; --st-none: #333333;
+      --f-ai: #338ced; --f-lib: #e76624; --f-voice: #00a888; --f-quote: #d28e05; --f-pkg: #e24d8b;
+      --accent: #84b9f3;
+    }
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --page: #0b0b0b; --surface: #191919; --ink: #efefef; --ink-2: #9c9c9c;
+    --grid: #303030; --axis: #474747; --ring: rgba(255,255,255,.10);
+    --window: rgba(51,140,237,.20); --window-edge: #1b64be;
+    --st-active: #efefef; --st-inactive: #7a7a7a; --st-none: #333333;
+    --f-ai: #338ced; --f-lib: #e76624; --f-voice: #00a888; --f-quote: #d28e05; --f-pkg: #e24d8b;
+    --accent: #84b9f3;
+  }
+  * { box-sizing: border-box; }
+  html { background: var(--page); }
+  body {
+    margin: 0; color: var(--ink); background: var(--page);
+    font: 15px/1.45 "DM Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 32px 16px 56px; }
+  h1 { font-size: 26px; line-height: 1.2; margin: 0 0 6px; font-weight: 650; letter-spacing: -.01em; }
+  h2 { font-size: 16px; margin: 0 0 4px; font-weight: 650; }
+  .lede { margin: 0; color: var(--ink-2); max-width: 70ch; }
+  .tag { display: inline-block; margin-left: 8px; padding: 2px 8px; border: 1px solid var(--axis); border-radius: 999px;
+         font-size: 12px; font-weight: 600; color: var(--ink-2); vertical-align: middle; }
+  .panel { background: var(--surface); border-radius: 12px; box-shadow: 0 0 0 1px var(--ring); padding: 20px 22px; margin-top: 16px; }
+  .sub { color: var(--ink-2); font-size: 13px; margin: 0 0 14px; max-width: 80ch; }
+
+  /* filter row */
+  .filters { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 22px; margin-top: 22px; }
+  .filters label { font-size: 13px; color: var(--ink-2); }
+  .filters output { font-weight: 650; color: var(--ink); font-variant-numeric: tabular-nums; }
+  input[type=range] { width: 260px; accent-color: var(--accent); }
+  .presets { display: flex; gap: 8px; flex-wrap: wrap; }
+  .presets button { font: inherit; font-size: 13px; padding: 6px 12px; border-radius: 8px; cursor: pointer;
+                    border: 1px solid var(--axis); background: var(--surface); color: var(--ink); }
+  .presets button:hover { background: var(--grid); }
+  .presets button[aria-pressed=true] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); font-weight: 650; }
+  button:focus-visible, input:focus-visible, summary:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  /* headline band */
+  .band { display: grid; grid-template-columns: minmax(240px, 1.1fr) 2fr; gap: 28px; align-items: center; }
+  .hero { font-size: 64px; line-height: 1; font-weight: 700; letter-spacing: -.03em; }
+  .hero small { font-size: 22px; font-weight: 500; color: var(--ink-2); letter-spacing: 0; margin-left: 4px; }
+  .hero-label { margin: 8px 0 0; color: var(--ink-2); font-size: 14px; max-width: 30ch; }
+  .split { height: 8px; border-radius: 999px; overflow: hidden; display: flex; gap: 2px; background: var(--surface); }
+  .split span { display: block; height: 100%; transition: width .2s; }
+  .split .a { background: var(--st-active); border-radius: 999px 0 0 999px; }
+  .split .i { background: var(--st-inactive); }
+  .split .n { background: var(--st-none); border-radius: 0 999px 999px 0; box-shadow: inset 0 0 0 1px var(--axis); }
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 20px; margin: 12px 0 0; padding: 0; list-style: none; font-size: 13px; color: var(--ink-2); }
+  .legend b { color: var(--ink); font-weight: 650; font-variant-numeric: tabular-nums; }
+  .legend li { display: inline-flex; align-items: center; gap: 7px; }
+  .stats { display: flex; flex-wrap: wrap; gap: 8px 36px; margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--grid); }
+  .stats div { font-size: 13px; color: var(--ink-2); }
+  .stats strong { display: block; font-size: 22px; color: var(--ink); font-weight: 650; letter-spacing: -.01em; }
+
+  /* status glyphs (shape + word, never colour alone) */
+  .g { width: 12px; height: 12px; display: inline-block; flex: none; }
+
+  /* timeline */
+  .tl-scroll { overflow-x: auto; position: relative; }
+  .tl-scroll svg { display: block; min-width: 760px; width: 100%; height: auto; }
+  svg text { font-family: inherit; fill: var(--ink-2); font-size: 12px; }
+  svg .t-ink { fill: var(--ink); font-weight: 600; }
+  .swipe { display: none; margin: 8px 0 0; font-size: 12.5px; color: var(--ink-2); }
+  @media (max-width: 760px) { .swipe { display: block; } }
+  .key { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 0 0 8px; padding: 0; list-style: none; font-size: 12.5px; color: var(--ink-2); }
+  .key li { display: inline-flex; align-items: center; gap: 6px; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; box-shadow: 0 0 0 2px var(--surface); }
+  .row-hit { fill: transparent; cursor: default; }
+  .row-hit:hover, .row-hit:focus-visible { fill: rgba(127,127,127,.08); }
+
+  /* adoption bars */
+  .cols { display: grid; grid-template-columns: 1.2fr 1fr; gap: 16px; margin-top: 16px; align-items: start; }
+  .cols .panel { margin-top: 0; }
+  .bars { display: grid; gap: 10px; }
+  .bar-row { display: grid; grid-template-columns: 150px 1fr 44px; align-items: center; gap: 10px; font-size: 14px; cursor: default; }
+  .bar-row .lbl { display: flex; align-items: center; gap: 8px; }
+  .track { height: 16px; position: relative; }
+  .fill { height: 16px; border-radius: 0 4px 4px 0; transition: width .2s, opacity .15s; min-width: 0; }
+  .bar-row:hover .fill { opacity: .8; }
+  .val { font-weight: 650; text-align: right; font-variant-numeric: tabular-nums; }
+  .axis-note { margin: 12px 0 0; font-size: 12.5px; color: var(--ink-2); }
+  dl { margin: 0; font-size: 13.5px; }
+  dt { font-weight: 650; margin-top: 12px; }
+  dt:first-child { margin-top: 0; }
+  dd { margin: 2px 0 0; color: var(--ink-2); }
+  .qual { height: 8px; border-radius: 999px; display: flex; gap: 2px; margin: 8px 0 6px; }
+  .qual span:first-child { background: var(--ink); border-radius: 999px 0 0 999px; }
+  .qual span:last-child { background: var(--st-inactive); border-radius: 0 999px 999px 0; }
+  .note { margin-top: 12px; padding: 10px 12px; border-radius: 8px; background: var(--page); font-size: 13px; color: var(--ink-2); box-shadow: inset 0 0 0 1px var(--ring); }
+
+  details { margin-top: 16px; }
+  summary { cursor: pointer; font-weight: 650; padding: 8px 0; }
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--grid); }
+  th { color: var(--ink-2); font-weight: 600; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+
+  footer { margin-top: 22px; font-size: 12.5px; color: var(--ink-2); max-width: 90ch; }
+
+  /* tooltip */
+  #tip { position: absolute; z-index: 5; pointer-events: none; display: none; max-width: 280px;
+         background: var(--surface); color: var(--ink); border-radius: 8px; padding: 8px 10px;
+         box-shadow: 0 0 0 1px var(--ring), 0 6px 18px rgba(0,0,0,.14); font-size: 12.5px; }
+  #tip .v { font-weight: 650; font-size: 13.5px; font-variant-numeric: tabular-nums; }
+  #tip .l { color: var(--ink-2); display: flex; align-items: center; gap: 6px; margin-top: 3px; }
+  #tip .k { width: 10px; height: 2px; border-radius: 2px; display: inline-block; flex: none; }
+
+  @media (max-width: 760px) {
+    .band, .cols { grid-template-columns: 1fr; }
+    .bar-row { grid-template-columns: 120px 1fr 40px; }
+    .hero { font-size: 52px; }
+    input[type=range] { width: 100%; }
+  }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Assistant adoption and activity<span class="tag">Synthetic data</span></h1>
+    <p class="lede">Who sent a signal inside the last 60 minutes, and which features agents use. Every figure is calculated in this page from the 30 invented events in <code>events.csv</code>. Move the reference time to watch the Active rule decide.</p>
+  </header>
+
+  <section class="filters" aria-label="Reference time">
+    <label for="ref">Reference time (UTC, 15 Jan 2026): <output id="refOut" for="ref"></output></label>
+    <input id="ref" type="range" min="540" max="750" step="1" value="720">
+    <div class="presets" role="group" aria-label="Boundary check for AG-003, whose last qualifying event is at 10:59">
+      <button type="button" data-t="718" aria-pressed="false">11:58 · AG-003 at 59 min</button>
+      <button type="button" data-t="719" aria-pressed="false">11:59 · at 60 min</button>
+      <button type="button" data-t="720" aria-pressed="true">12:00 · at 61 min</button>
+    </div>
+  </section>
+
+  <section class="panel" aria-labelledby="h-band">
+    <h2 id="h-band" class="sr" style="position:absolute;left:-9999px">Headline figures</h2>
+    <div class="band">
+      <div>
+        <div class="hero" id="hero"></div>
+        <p class="hero-label">agents sent a qualifying signal in the last 60 minutes</p>
+      </div>
+      <div>
+        <div class="split" id="split" role="img" aria-label="Agent status split"></div>
+        <ul class="legend" id="legend"></ul>
+      </div>
+    </div>
+    <div class="stats" id="stats"></div>
+  </section>
+
+  <section class="panel" aria-labelledby="h-tl">
+    <h2 id="h-tl">Activity window</h2>
+    <p class="sub">Each row is an agent. The blue band is the 60 minutes before the reference time: an agent whose last qualifying event falls inside it is Active, including exactly 60 minutes. Faded marks happen after the reference time.</p>
+    <ul class="key" id="key"></ul>
+    <div class="tl-scroll" id="tlWrap"><svg id="tl" role="img" aria-labelledby="tlTitle"><title id="tlTitle"></title></svg></div>
+    <p class="swipe">Swipe sideways to see the whole timeline, or open the table view below.</p>
+  </section>
+
+  <div class="cols">
+    <section class="panel" aria-labelledby="h-ad">
+      <h2 id="h-ad">Feature adoption</h2>
+      <p class="sub">Share of the 10 eligible agents with at least one use of the feature in the period up to the reference time.</p>
+      <div class="bars" id="bars"></div>
+      <p class="axis-note" id="adNote"></p>
+    </section>
+    <section class="panel" aria-labelledby="h-dq">
+      <h2 id="h-dq">Definitions and data quality</h2>
+      <div id="dq"></div>
+      <div class="note"><strong>Limit.</strong> Status is a telemetry indicator. It does not show that an agent is working or idle: a network failure, a closed browser or a missed event changes it. No telemetry is shown as its own state, never as inactivity at work.</div>
+    </section>
+  </div>
+
+  <details>
+    <summary>Table view of the same figures</summary>
+    <table id="tbl"><caption class="sr" style="position:absolute;left:-9999px">Agent status at the reference time</caption>
+      <thead><tr><th>Agent</th><th>Last qualifying event</th><th class="num">Minutes before reference</th><th>Status</th><th class="num">Feature events</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </details>
+
+  <footer>Synthetic data: invented agents, sessions and timestamps. Nothing here comes from a real agent, customer or system. The 60-minute rule and its boundary are proposed definitions (see <code>05-data-and-analytics/metric-definitions.md</code>). Reference palette validated for adjacent-pair colour-blind separation; shape and text carry status so colour never does alone.</footer>
+</div>
+<div id="tip" role="tooltip"></div>
+
+<script type="text/csv" id="agents-csv">
+agent_id,registered,eligible_for_feature_adoption,environment
+AG-001,Y,Y,synthetic
+AG-002,Y,Y,synthetic
+AG-003,Y,Y,synthetic
+AG-004,Y,Y,synthetic
+AG-005,Y,Y,synthetic
+AG-006,Y,Y,synthetic
+AG-007,Y,Y,synthetic
+AG-008,Y,Y,synthetic
+AG-009,Y,Y,synthetic
+AG-010,Y,Y,synthetic
+</script>
+<script type="text/csv" id="events-csv">
+event_id,event_type,agent_id,session_id,event_timestamp,feature_name,event_status,environment
+E-0001,session_start,AG-001,S-001,2026-01-15T09:05:00Z,session,recorded,synthetic
+E-0002,ai_reply_requested,AG-001,S-001,2026-01-15T09:12:00Z,ai_assistance,recorded,synthetic
+E-0003,quotation_prepared,AG-001,S-001,2026-01-15T09:40:00Z,quotation,recorded,synthetic
+E-0004,package_suggested,AG-001,S-001,2026-01-15T09:41:00Z,package_suggestion,recorded,synthetic
+E-0005,library_article_used,AG-001,S-001,2026-01-15T10:20:00Z,offline_library,recorded,synthetic
+E-0006,ai_reply_requested,AG-001,S-001,2026-01-15T11:30:00Z,ai_assistance,recorded,synthetic
+E-0007,session_start,AG-002,S-002,2026-01-15T09:10:00Z,session,recorded,synthetic
+E-0008,library_article_used,AG-002,S-002,2026-01-15T09:25:00Z,offline_library,recorded,synthetic
+E-0009,ai_reply_requested,AG-002,S-002,2026-01-15T11:01:00Z,ai_assistance,recorded,synthetic
+E-0010,session_start,AG-003,S-003,2026-01-15T08:50:00Z,session,recorded,synthetic
+E-0011,ai_reply_requested,AG-003,S-003,2026-01-15T09:30:00Z,ai_assistance,recorded,synthetic
+E-0012,quotation_prepared,AG-003,S-003,2026-01-15T10:59:00Z,quotation,recorded,synthetic
+E-0013,session_start,AG-004,S-004,2026-01-15T09:00:00Z,session,recorded,synthetic
+E-0014,dictation_used,AG-004,S-004,2026-01-15T11:00:00Z,voice_dictation,recorded,synthetic
+E-0015,session_start,AG-005,S-005,2026-01-15T10:15:00Z,session,recorded,synthetic
+E-0016,library_article_used,AG-005,S-005,2026-01-15T10:30:00Z,offline_library,recorded,synthetic
+E-0017,session_end,AG-005,S-005,2026-01-15T10:40:00Z,session,recorded,synthetic
+E-0018,session_start,AG-006,S-006,2026-01-15T11:20:00Z,session,recorded,synthetic
+E-0019,ai_reply_requested,AG-006,S-006,2026-01-15T11:50:00Z,ai_assistance,recorded,synthetic
+E-0020,dictation_used,AG-006,S-006,2026-01-15T11:52:00Z,voice_dictation,recorded,synthetic
+E-0021,session_start,AG-008,S-008,2026-01-14T14:00:00Z,session,recorded,synthetic
+E-0022,ai_reply_requested,AG-008,S-008,2026-01-14T14:20:00Z,ai_assistance,recorded,synthetic
+E-0023,session_start,AG-009,S-009,2026-01-15T09:20:00Z,session,recorded,synthetic
+E-0024,library_article_used,AG-009,S-009,2026-01-15T09:30:00Z,offline_library,recorded,synthetic
+E-0025,ai_reply_requested,AG-009,S-009,2026-01-15T11:50:00Z,ai_assistance,rejected,synthetic
+E-0026,session_start,AG-010,S-010,2026-01-15T10:00:00Z,session,recorded,synthetic
+E-0027,dictation_used,AG-010,S-010,2026-01-15T11:10:00Z,voice_dictation,recorded,synthetic
+E-0028,quotation_prepared,AG-010,S-010,2026-01-15T11:40:00Z,quotation,recorded,synthetic
+E-0029,package_suggested,AG-010,S-010,2026-01-15T11:41:00Z,package_suggestion,recorded,synthetic
+E-0030,dictation_used,AG-010,S-010,2026-01-15T11:55:00Z,voice_dictation,recorded,synthetic
+</script>
+<script>
+(function () {
+  'use strict';
+  var DAY0 = Date.UTC(2026, 0, 15, 0, 0);          // period start
+  var AX0 = 510, AX1 = 750;                         // 08:30 to 12:30 (minutes after midnight)
+  var FEATURES = [
+    { id: 'ai_assistance',      name: 'AI assistance',      css: '--f-ai',    ev: 'ai_reply_requested' },
+    { id: 'offline_library',    name: 'Offline library',    css: '--f-lib',   ev: 'library_article_used' },
+    { id: 'voice_dictation',    name: 'Voice dictation',    css: '--f-voice', ev: 'dictation_used' },
+    { id: 'quotation',          name: 'Quotation',          css: '--f-quote', ev: 'quotation_prepared' },
+    { id: 'package_suggestion', name: 'Package suggestion', css: '--f-pkg',   ev: 'package_suggested' }
+  ];
+  var FBY = {}; FEATURES.forEach(function (f) { FBY[f.id] = f; });
+  var EVNAME = { session_start: 'Session started', session_end: 'Session ended' };
+  FEATURES.forEach(function (f) { EVNAME[f.ev] = f.name; });
+
+  function parseCsv(t) {
+    var lines = t.trim().split(/\r?\n/), head = lines.shift().split(',');
+    return lines.map(function (l) { var c = l.split(','), o = {}; head.forEach(function (h, i) { o[h] = c[i]; }); return o; });
+  }
+  var agents = parseCsv(document.getElementById('agents-csv').textContent);
+  var events = parseCsv(document.getElementById('events-csv').textContent).map(function (e) {
+    e.t = Date.parse(e.event_timestamp); e.q = e.event_status === 'recorded'; return e;
+  });
+  var eligible = agents.filter(function (a) { return a.eligible_for_feature_adoption === 'Y'; }).length;
+
+  function hhmm(ms) { var d = new Date(ms); return String(d.getUTCHours()).padStart(2, '0') + ':' + String(d.getUTCMinutes()).padStart(2, '0'); }
+  function fmtMin(m) { return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); }
+  function css(v) { return 'var(' + v + ')'; }
+  function $(id) { return document.getElementById(id); }
+  var NS = 'http://www.w3.org/2000/svg';
+  function s(tag, attrs, parent) {
+    var n = document.createElementNS(NS, tag);
+    for (var k in attrs) n.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(n); return n;
+  }
+  function h(tag, attrs, text, parent) {
+    var n = document.createElement(tag);
+    for (var k in attrs || {}) n.setAttribute(k, attrs[k]);
+    if (text != null) n.textContent = text;
+    if (parent) parent.appendChild(n); return n;
+  }
+  function glyph(kind) {            // shape + word, never colour alone
+    var g = document.createElementNS(NS, 'svg'); g.setAttribute('class', 'g'); g.setAttribute('viewBox', '0 0 12 12'); g.setAttribute('aria-hidden', 'true');
+    if (kind === 'active') s('circle', { cx: 6, cy: 6, r: 5, fill: 'var(--st-active)' }, g);
+    else if (kind === 'inactive') s('circle', { cx: 6, cy: 6, r: 4.2, fill: 'none', stroke: 'var(--st-inactive)', 'stroke-width': 1.8 }, g);
+    else s('circle', { cx: 6, cy: 6, r: 4.2, fill: 'none', stroke: 'var(--ink-2)', 'stroke-width': 1.4, 'stroke-dasharray': '2.2 2' }, g);
+    return g;
+  }
+
+  /* ---------- calculation (the metric definitions, in code) ---------- */
+  function compute(refMin) {
+    var refT = DAY0 + refMin * 60000, out = { refT: refT, agents: [], feat: {}, sessions: {} };
+    agents.forEach(function (a) {
+      var mine = events.filter(function (e) { return e.agent_id === a.agent_id && e.q && e.t <= refT; });
+      var last = mine.reduce(function (m, e) { return Math.max(m, e.t); }, 0);
+      var row = { id: a.agent_id, last: last || null, minutes: last ? Math.round((refT - last) / 60000) : null };
+      row.status = !last ? 'none' : (refT - last) / 60000 <= 60 ? 'active' : 'inactive';
+      var inPeriod = mine.filter(function (e) { return e.t >= DAY0; });
+      row.used = inPeriod.length > 0;
+      row.featureEvents = inPeriod.filter(function (e) { return e.feature_name !== 'session'; }).length;
+      out.agents.push(row);
+    });
+    FEATURES.forEach(function (f) {
+      var ev = events.filter(function (e) { return e.q && e.t >= DAY0 && e.t <= refT && e.feature_name === f.id; });
+      var users = {}; ev.forEach(function (e) { users[e.agent_id] = 1; });
+      out.feat[f.id] = { events: ev.length, users: Object.keys(users).sort(), pct: Math.round(Object.keys(users).length / eligible * 100) };
+    });
+    events.forEach(function (e) {
+      if (!e.q || e.t > refT) return;
+      out.sessions[e.session_id] = Math.max(out.sessions[e.session_id] || 0, e.t);
+    });
+    out.sCount = Object.keys(out.sessions).length;
+    out.sActive = Object.keys(out.sessions).filter(function (k) { return (refT - out.sessions[k]) / 60000 <= 60; }).length;
+    out.withUsage = out.agents.filter(function (a) { return a.used; }).length;
+    out.featEvents = FEATURES.reduce(function (n, f) { return n + out.feat[f.id].events; }, 0);
+    out.n = { active: 0, inactive: 0, none: 0 };
+    out.agents.forEach(function (a) { out.n[a.status]++; });
+    return out;
+  }
+
+  /* ---------- tooltip ---------- */
+  var tip = $('tip');
+  function showTip(rows, host, clientX, clientY) {
+    tip.textContent = '';
+    rows.forEach(function (r) {
+      if (r.v) h('div', { class: 'v' }, r.v, tip);
+      if (r.l) { var d = h('div', { class: 'l' }, null, tip); if (r.key) { var k = h('span', { class: 'k' }, null, d); k.style.background = r.key; } h('span', {}, r.l, d); }
+    });
+    tip.style.display = 'block';
+    var hb = document.body.getBoundingClientRect(), tb = tip.getBoundingClientRect();
+    var x = clientX + 14, y = clientY + 14;
+    if (x + tb.width > window.innerWidth - 8) x = clientX - tb.width - 14;
+    if (y + tb.height > window.innerHeight - 8) y = clientY - tb.height - 14;
+    tip.style.left = (x + window.scrollX) + 'px'; tip.style.top = (y + window.scrollY) + 'px';
+  }
+  function hideTip() { tip.style.display = 'none'; }
+
+  /* ---------- render ---------- */
+  var state;
+  function render(refMin) {
+    state = compute(refMin);
+    var st = state;
+    $('refOut').textContent = fmtMin(refMin);
+    document.querySelectorAll('.presets button').forEach(function (b) { b.setAttribute('aria-pressed', String(+b.dataset.t === refMin)); });
+
+    // headline
+    var hero = $('hero'); hero.textContent = ''; hero.appendChild(document.createTextNode(String(st.n.active)));
+    h('small', {}, 'of ' + agents.length, hero);
+    var sp = $('split'); sp.textContent = '';
+    [['a', st.n.active], ['i', st.n.inactive], ['n', st.n.none]].forEach(function (p) {
+      var sEl = h('span', { class: p[0] }, null, sp); sEl.style.width = 'calc(' + (p[1] / agents.length * 100) + '% - 2px)'; if (!p[1]) sEl.style.display = 'none';
+    });
+    var lg = $('legend'); lg.textContent = '';
+    [['active', 'Active', st.n.active], ['inactive', 'Inactive', st.n.inactive], ['none', 'No telemetry', st.n.none]].forEach(function (p) {
+      var li = h('li', {}, null, lg); li.appendChild(glyph(p[0])); h('span', {}, p[1] + ' ', li); h('b', {}, String(p[2]), li);
+    });
+    var stats = $('stats'); stats.textContent = '';
+    [['Agents with recorded usage', st.withUsage + ' of ' + agents.length], ['Feature events', String(st.featEvents)], ['Active sessions', st.sActive + ' of ' + st.sCount]].forEach(function (p) {
+      var d = h('div', {}, p[0], stats); var b = h('strong', {}, p[1]); d.insertBefore(b, d.firstChild);
+    });
+
+    drawTimeline(st, refMin);
+    drawBars(st);
+    drawDq(st);
+    drawTable(st);
+  }
+
+  function drawTimeline(st, refMin) {
+    var svg = $('tl'); svg.textContent = ''; var ttl = s('title', { id: 'tlTitle' }); ttl.textContent = 'Timeline of qualifying events per agent with the 60-minute window ending at ' + fmtMin(refMin) + ' UTC. ' + st.n.active + ' active, ' + st.n.inactive + ' inactive, ' + st.n.none + ' with no telemetry.'; svg.appendChild(ttl);
+    var W = 960, plotL = 100, plotR = 700, top = 40, rowH = 34, n = agents.length, H = top + n * rowH + 34;
+    svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+    function x(m) { return plotL + (m - AX0) / (AX1 - AX0) * (plotR - plotL); }
+
+    // grid + axis
+    for (var m = AX0; m <= AX1; m += 30) {
+      s('line', { x1: x(m), x2: x(m), y1: top - 6, y2: top + n * rowH, stroke: 'var(--grid)', 'stroke-width': 1 }, svg);
+      var t = s('text', { x: x(m), y: top + n * rowH + 20, 'text-anchor': 'middle' }, svg); t.textContent = fmtMin(m);
+    }
+    s('line', { x1: plotL, x2: plotR, y1: top + n * rowH, y2: top + n * rowH, stroke: 'var(--axis)', 'stroke-width': 1 }, svg);
+
+    // 60-minute window
+    var w0 = Math.max(refMin - 60, AX0);
+    s('rect', { x: x(w0), y: top - 6, width: x(refMin) - x(w0), height: n * rowH + 6, fill: 'var(--window)' }, svg);
+    s('line', { x1: x(w0), x2: x(w0), y1: top - 6, y2: top + n * rowH, stroke: 'var(--window-edge)', 'stroke-width': 1 }, svg);
+    var wl = s('text', { x: x(w0) + 6, y: top - 14, class: 't-ink' }, svg); wl.textContent = 'Last 60 minutes';
+    // reference line (1.5px dashed, secondary ink, name + value at the end)
+    s('line', { x1: x(refMin), x2: x(refMin), y1: top - 6, y2: top + n * rowH, stroke: 'var(--ink-2)', 'stroke-width': 1.5, 'stroke-dasharray': '6 4' }, svg);
+    var rl = s('text', { x: x(refMin) + 6, y: top - 14 }, svg); rl.textContent = 'Reference ' + fmtMin(refMin);
+
+    var rowsG = s('g', {}, svg);
+    agents.forEach(function (a, i) {
+      var cy = top + i * rowH + rowH / 2, r = st.agents[i];
+      if (i) s('line', { x1: 0, x2: W, y1: top + i * rowH, y2: top + i * rowH, stroke: 'var(--grid)', 'stroke-width': 1, opacity: .6 }, rowsG);
+      var lab = s('text', { x: 8, y: cy + 4, class: 't-ink' }, rowsG); lab.textContent = a.agent_id;
+
+      // events
+      events.filter(function (e) { return e.agent_id === a.agent_id; }).forEach(function (e) {
+        var m = (e.t - DAY0) / 60000; if (m < AX0 || m > AX1) return;
+        var fut = e.t > st.refT, op = fut ? 0.22 : 1, cx = x(m);
+        if (e.feature_name === 'session') {
+          if (e.event_type === 'session_start') s('rect', { x: cx - 1, y: cy - 7, width: 2, height: 14, rx: 1, fill: 'var(--ink-2)', opacity: op }, rowsG);
+          else s('rect', { x: cx - 4, y: cy - 4, width: 8, height: 8, rx: 1.5, fill: 'var(--surface)', stroke: 'var(--ink-2)', 'stroke-width': 1.6, opacity: op }, rowsG);
+        } else if (!e.q) {
+          var g = s('g', { opacity: op }, rowsG);
+          s('line', { x1: cx - 4, y1: cy - 4, x2: cx + 4, y2: cy + 4, stroke: 'var(--ink)', 'stroke-width': 2, 'stroke-linecap': 'round' }, g);
+          s('line', { x1: cx - 4, y1: cy + 4, x2: cx + 4, y2: cy - 4, stroke: 'var(--ink)', 'stroke-width': 2, 'stroke-linecap': 'round' }, g);
+        } else {
+          s('circle', { cx: cx, cy: cy, r: 6, fill: 'var(--surface)', opacity: op }, rowsG);            // 2px surface ring
+          s('circle', { cx: cx, cy: cy, r: 4.5, fill: css(FBY[e.feature_name].css), opacity: op }, rowsG);
+        }
+      });
+
+      // right-hand label: glyph + status + minutes
+      var gx = 716, ico = s('g', { transform: 'translate(' + gx + ',' + (cy - 6) + ')' }, rowsG);
+      if (r.status === 'active') s('circle', { cx: 6, cy: 6, r: 5, fill: 'var(--st-active)' }, ico);
+      else if (r.status === 'inactive') s('circle', { cx: 6, cy: 6, r: 4.2, fill: 'none', stroke: 'var(--st-inactive)', 'stroke-width': 1.8 }, ico);
+      else s('circle', { cx: 6, cy: 6, r: 4.2, fill: 'none', stroke: 'var(--ink-2)', 'stroke-width': 1.4, 'stroke-dasharray': '2.2 2' }, ico);
+      var word = r.status === 'active' ? 'Active' : r.status === 'inactive' ? 'Inactive' : 'No telemetry';
+      var detail = '';
+      if (r.last) {
+        var dayAgo = r.last < DAY0;
+        detail = dayAgo ? ' · last 14 Jan ' + hhmm(r.last) : ' · ' + r.minutes + ' min' + (r.minutes === 60 ? ' (on the line)' : '');
+      }
+      var tx = s('text', { x: gx + 20, y: cy + 4 }, rowsG);
+      var b = s('tspan', { class: 't-ink' }, tx); b.textContent = word; var d2 = s('tspan', {}, tx); d2.textContent = detail;
+      if (r.last && r.last < DAY0 * 1) { var arrow = s('text', { x: plotL + 6, y: cy + 4 }, rowsG); arrow.textContent = '◂ earlier signal is before 08:30'; }
+
+      // row hit area + tooltips
+      var hit = s('rect', { x: 0, y: top + i * rowH, width: W, height: rowH, class: 'row-hit', tabindex: 0, role: 'group', 'aria-label': a.agent_id + ': ' + word + (detail ? detail.replace(' · ', ', ') : '') }, svg);
+      function rowTip(ev) {
+        var rect = svg.getBoundingClientRect(), sc = rect.width / W, mx = (ev.clientX - rect.left) / sc, my = ev.clientY;
+        var near = [];
+        if (mx >= plotL && mx <= plotR) {
+          events.filter(function (e) { return e.agent_id === a.agent_id; }).forEach(function (e) {
+            var m = (e.t - DAY0) / 60000; if (m < AX0 || m > AX1) return;
+            if (Math.abs(x(m) - mx) <= 9) near.push(e);
+          });
+        }
+        if (near.length) {
+          var rows = near.map(function (e) {
+            var f = FBY[e.feature_name];
+            return { v: hhmm(e.t) + ' ' + EVNAME[e.event_type] + (e.q ? '' : ' (rejected)'), l: a.agent_id + ' · ' + e.session_id + (e.t > st.refT ? ' · after reference time' : '') + (!e.q ? ' · not counted' : ''), key: f ? css(f.css) : 'var(--ink-2)' };
+          });
+          showTip(rows, svg, ev.clientX, my);
+        } else {
+          showTip([{ v: a.agent_id + ': ' + word, l: r.last ? 'Last qualifying event ' + (r.last < DAY0 ? '14 Jan ' : '') + hhmm(r.last) + ' (' + (r.minutes) + ' min before ' + fmtMin(refMin) + ')' : 'No qualifying event at or before ' + fmtMin(refMin) }], svg, ev.clientX, my);
+        }
+      }
+      hit.addEventListener('pointermove', rowTip);
+      hit.addEventListener('pointerleave', hideTip);
+      hit.addEventListener('focus', function () {
+        var rc = hit.getBoundingClientRect();
+        showTip([{ v: a.agent_id + ': ' + word, l: r.last ? 'Last qualifying event ' + hhmm(r.last) + ', ' + r.minutes + ' min before ' + fmtMin(refMin) : 'No qualifying event' }], svg, rc.left + 120, rc.top);
+      });
+      hit.addEventListener('blur', hideTip);
+    });
+  }
+
+  function drawBars(st) {
+    var host = $('bars'); host.textContent = '';
+    FEATURES.slice().sort(function (a, b) { return st.feat[b.id].pct - st.feat[a.id].pct; }).forEach(function (f) {
+      var d = st.feat[f.id], row = h('div', { class: 'bar-row', tabindex: 0, 'aria-label': f.name + ': ' + d.pct + '% of eligible agents, ' + d.users.length + ' agents, ' + d.events + ' events' }, null, host);
+      var lbl = h('span', { class: 'lbl' }, null, row); var dot = h('span', { class: 'dot' }, null, lbl); dot.style.background = css(f.css); h('span', {}, f.name, lbl);
+      var tr = h('div', { class: 'track' }, null, row); var fl = h('div', { class: 'fill' }, null, tr); fl.style.width = d.pct + '%'; fl.style.background = css(f.css);
+      h('span', { class: 'val' }, d.pct + '%', row);
+      function tp(ev) { showTip([{ v: d.pct + '% · ' + d.users.length + ' of ' + eligible + ' agents', l: f.name + ' · ' + d.events + ' events', key: css(f.css) }, { l: d.users.length ? d.users.join(', ') : 'No agents yet' }], row, ev.clientX, ev.clientY); }
+      row.addEventListener('pointermove', tp); row.addEventListener('pointerleave', hideTip);
+      row.addEventListener('focus', function () { var rc = row.getBoundingClientRect(); tp({ clientX: rc.left + 200, clientY: rc.top }); }); row.addEventListener('blur', hideTip);
+    });
+    $('adNote').textContent = 'Adoption counts agents, not events. ' + st.featEvents + ' qualifying feature events in the period.';
+  }
+
+  function drawDq(st) {
+    var host = $('dq'); host.textContent = '';
+    var total = events.length, q = events.filter(function (e) { return e.q; }).length, rej = total - q;
+    var reporting = new Set(events.filter(function (e) { return e.q; }).map(function (e) { return e.agent_id; })).size;
+    var dl = h('dl', {}, null, host);
+    h('dt', {}, 'Active', dl); h('dd', {}, 'Qualifying telemetry within the previous 60 minutes: 60 minutes or less. Inactive: more than 60.', dl);
+    h('dt', {}, 'No telemetry', dl); h('dd', {}, 'No qualifying event at all. Reported separately.', dl);
+    h('dt', {}, 'Qualifying event', dl); h('dd', {}, 'Status recorded. The rejected event (E-0025, AG-009 at 11:50) is shown as a cross and does not count.', dl);
+    h('dt', {}, 'Telemetry coverage', dl);
+    var dd = h('dd', {}, null, dl);
+    h('span', {}, q + ' of ' + total + ' records qualifying (' + (q / total * 100).toFixed(1) + '%) · ' + reporting + ' of ' + agents.length + ' agents reporting', dd);
+    var bar = h('div', { class: 'qual', role: 'img', 'aria-label': q + ' qualifying and ' + rej + ' rejected records' }, null, dd);
+    var a = h('span', {}, null, bar), b = h('span', {}, null, bar); a.style.width = 'calc(' + q / total * 100 + '% - 2px)'; b.style.width = 'calc(' + rej / total * 100 + '% - 2px)';
+  }
+
+  function drawTable(st) {
+    var tb = document.querySelector('#tbl tbody'); tb.textContent = '';
+    st.agents.forEach(function (r) {
+      var tr = h('tr', {}, null, tb);
+      h('td', {}, r.id, tr);
+      h('td', {}, r.last ? (r.last < DAY0 ? '14 Jan ' : '15 Jan ') + hhmm(r.last) : 'none', tr);
+      h('td', { class: 'num' }, r.minutes == null ? 'n/a' : String(r.minutes), tr);
+      h('td', {}, r.status === 'active' ? 'Active' : r.status === 'inactive' ? 'Inactive' : 'No telemetry', tr);
+      h('td', { class: 'num' }, String(r.featureEvents), tr);
+    });
+  }
+
+  function legendKey() {
+    var k = $('key'); k.textContent = '';
+    FEATURES.forEach(function (f) { var li = h('li', {}, null, k); var d = h('span', { class: 'dot' }, null, li); d.style.background = css(f.css); h('span', {}, f.name, li); });
+    var li1 = h('li', {}, null, k); var t1 = h('span', {}, null, li1); t1.style.cssText = 'width:2px;height:14px;background:var(--ink-2);border-radius:1px;display:inline-block'; h('span', {}, 'Session start', li1);
+    var li2 = h('li', {}, null, k); var t2 = h('span', {}, null, li2); t2.style.cssText = 'width:8px;height:8px;border:1.6px solid var(--ink-2);border-radius:2px;display:inline-block'; h('span', {}, 'Session end', li2);
+    var li3 = h('li', {}, '× Rejected, not counted', k);
+  }
+
+  var slider = $('ref');
+  slider.addEventListener('input', function () { render(+slider.value); });
+  document.querySelectorAll('.presets button').forEach(function (b) {
+    b.addEventListener('click', function () { slider.value = b.dataset.t; render(+b.dataset.t); });
+  });
+  legendKey();
+  var q = new URLSearchParams(location.search).get('t');
+  var start = q && +q >= 540 && +q <= 750 ? +q : 720; slider.value = start;
+  render(start);
+  window.__dash = { compute: compute, render: render };   // used by the verification script
+})();
+</script>
+</body>
+</html>

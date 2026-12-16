@@ -60,11 +60,21 @@ flowchart LR
     H --> I[Operations management]
 ```
 
+![Solution context](assets/diagrams/solution-context.png)
+
 → [high-level architecture](04-solution-design/high-level-architecture.md) · [data flow](04-solution-design/data-flow.md)
 
 ## 7. Analytics and dashboard highlights
 
 Defined KPIs, a 60-minute activity rule, a data dictionary and an event taxonomy, all tested against a **synthetic** dataset: 10 agents, 30 events, expected results worked out in advance (5 active, 4 inactive, 1 with no telemetry). Activity status is a telemetry indicator, not proof that someone is working. → [KPI framework](05-data-and-analytics/KPI-framework.md) · [metric definitions](05-data-and-analytics/metric-definitions.md) · [dashboard requirements](05-data-and-analytics/dashboard-requirements.md)
+
+### Synthetic-data dashboard
+
+Built from the synthetic dataset only (10 agents, 30 events, reference time 2026-01-15 12:00 UTC). It applies the 60-minute rule, marks the 59/60/61-minute boundary cases and shows the rejected-event case. It is a worked example, not the production dashboard.
+
+![Synthetic analytics dashboard, light theme](assets/dashboard-mockups/dashboard-light.png)
+
+Open [the interactive version](assets/dashboard-mockups/orange-reply-analytics-dashboard.html) locally to move the reference time. Dark theme and mobile views: [dark](assets/dashboard-mockups/dashboard-dark.png), [mobile](assets/dashboard-mockups/dashboard-mobile.png).
 
 ## 8. Requirements and documentation index
 
